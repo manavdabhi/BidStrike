@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+
+/* Every colour and font in the app comes from here. Change a value once and
+   it changes on all pages. "--color-panel" becomes bg-panel, text-panel, etc. */
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Saira Variable', 'Inter Variable', system-ui, sans-serif;
+
+  --color-ground: #040916;
+  --color-panel: #0b1424;
+  --color-raised: #101c31;
+  --color-line: #1c2c4a;
+  --color-field: #51678f;
+  --color-ink: #eef3ff;
+  --color-muted: #93a5c8;
+
+  --color-accent: #2f7bff;
+  --color-accent-solid: #1e6bf5;
+  --color-accent-tint: #10264f;
+
+  --color-good: #5fd68a;
+  --color-good-tint: #0f2c22;
+  --color-warn: #f5c15c;
+  --color-warn-tint: #30260f;
+  --color-bad: #ff8389;
+  --color-bad-tint: #3a161f;
+
+  --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Entrances. Each plays once, when its element appears. */
+  --animate-rise: rise 0.55s var(--ease-out-quick) backwards;
+  --animate-step-in: step-in 0.7s var(--ease-out-quick) backwards;
+  --animate-streak: streak 0.6s var(--ease-out-quick) backwards;
+  --animate-slab: slab 0.42s var(--ease-out-quick) backwards;
+  --animate-hammer: hammer 0.36s 0.16s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+
+  /* The only things that never stop: the shards behind the player and the live dot. */
+  --animate-drift: drift 14s ease-in-out infinite alternate;
+  --animate-live: live 2.4s ease-in-out infinite;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  @keyframes step-in {
+    from { opacity: 0; transform: translateX(-36px); }
+  }
+  @keyframes streak {
+    from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); }
+    to { clip-path: polygon(0 0, 112% 0, 100% 100%, -12% 100%); }
+  }
+  @keyframes slab {
+    from { transform: translateX(105%); }
+  }
+  @keyframes hammer {
+    from { opacity: 0; transform: scale(1.5); }
+  }
+  @keyframes drift {
+    from { transform: translateX(-10px); }
+    to { transform: translateX(16px); }
+  }
+  @keyframes live {
+    50% { opacity: 0.35; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ground);
+  }
+
+  body {
+    @apply font-sans text-ink antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #8fb8ff;
+    outline-offset: 3px;
+  }
+}
+
+/* The wide, slanted lettering from the logo. For names, numbers and headings. */
+@utility display {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* The line under the current page in the menu. It slides between items. */
+  @supports (anchor-name: --tab) {
+    .main-nav a[aria-current='page'] {
+      anchor-name: --tab;
+    }
+    .main-nav::after {
+      content: '';
+      position: absolute;
+      position-anchor: --tab;
+      left: anchor(left);
+      right: anchor(right);
+      bottom: anchor(bottom);
+      height: 3px;
+      background: var(--color-accent);
+      transition: left 0.35s var(--ease-out-quick), right 0.35s var(--ease-out-quick);
+    }
+  }
+  @supports not (anchor-name: --tab) {
+    .main-nav a[aria-current='page'] {
+      box-shadow: inset 0 -3px var(--color-accent);
+    }
+  }
+
+  /* The gavel in the logo comes down when a player is sold. */
+  .gavel {
+    transform-origin: 32px 78px;
+  }
+  .gavel-strike {
+    animation: gavel 0.62s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  @keyframes gavel {
+    40% { transform: rotate(-20deg); }
+    62% { transform: rotate(4deg); }
+    78% { transform: rotate(-3deg); }
+  }
+
+  /* Balls of light crossing the background, one at a time, with rests between. */
+  .ambient-ball,
+  .flight-ball {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 150px;
+    height: 7px;
+    pointer-events: none;
+    offset-anchor: calc(100% - 3.5px) 50%;
+    background:
+      radial-gradient(circle at calc(100% - 3.5px) 50%, var(--ball) 0 3px, transparent 3.6px),
+      linear-gradient(90deg, transparent, var(--ball)) 0 50% / calc(100% - 4px) 1px no-repeat;
+    filter: drop-shadow(0 0 6px var(--ball));
+  }
+  .ambient-ball {
+    --ball: var(--color-accent);
+    animation: cross var(--time) linear var(--wait) infinite backwards;
+  }
+  @keyframes cross {
+    from { offset-distance: 0%; opacity: 0; }
+    8% { opacity: 0.9; }
+    50% { opacity: 0.9; }
+    58%, to { offset-distance: 100%; opacity: 0; }
+  }
+  .flight-ball {
+    z-index: 50;
+    width: 110px;
+    offset-distance: 0%;
+  }
+
+  /* A budget card lights up in its team's colour as the ball lands. */
+  .budget-hit {
+    animation: budget-hit 0.9s 0.56s ease-out;
+  }
+  @keyframes budget-hit {
+    12% {
+      border-color: var(--team);
+      background-color: color-mix(in srgb, var(--team) 22%, var(--color-panel));
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  .ambient-ball {
+    display: none;
+  }
+}
