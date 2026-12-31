@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { currentUser } from '../data/dummy.js'
 import { useAuction } from '../state/useAuction.js'
 import { Down, Person } from './Icons.jsx'
 
@@ -8,7 +7,7 @@ const ROLES = { organizer: 'Organiser', team_owner: 'Team owner', player: 'Playe
 const ITEM = 'flex min-h-11 w-full items-center rounded-md px-3 text-left hover:bg-line'
 
 export default function AccountMenu() {
-  const { reset } = useAuction()
+  const { leave, signOut, user: currentUser } = useAuction()
   const [open, setOpen] = useState(false)
   const menu = useRef(null)
   const toggle = useRef(null)
@@ -50,11 +49,14 @@ export default function AccountMenu() {
             type="button"
             className={ITEM}
             onClick={() => {
-              reset()
+              leave()
               setOpen(false)
             }}
           >
-            Restart the dummy auction
+            Switch tournament
+          </button>
+          <button type="button" className={ITEM} onClick={signOut}>
+            Sign out
           </button>
           {import.meta.env.DEV && (
             <Link to="/components" className={ITEM} onClick={() => setOpen(false)}>

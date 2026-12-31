@@ -16,7 +16,7 @@ const MENU = [
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { strikes } = useAuction()
+  const { strikes, user } = useAuction()
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[110rem] flex-col px-4 lg:px-6">
@@ -39,7 +39,7 @@ export default function Layout() {
           className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col gap-3 pt-3 lg:flex lg:w-auto lg:grow lg:flex-row lg:items-center lg:justify-between lg:pt-0`}
         >
           <nav aria-label="Main" className="main-nav flex flex-col items-start lg:flex-row lg:gap-x-1 xl:gap-x-3 2xl:gap-x-8">
-            {MENU.map(([path, label]) => (
+            {MENU.filter(([path]) => user.role === "organizer" || ["/", "/auction", "/teams", "/players"].includes(path)).map(([path, label]) => (
               <NavLink
                 key={path}
                 to={path}

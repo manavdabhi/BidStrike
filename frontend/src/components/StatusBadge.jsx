@@ -8,6 +8,7 @@ const STATUSES = {
   // tournaments
   registration: ['Registration open', AMBER],
   auction_live: ['Auction live', BLUE],
+  base_sales: ['Base-price sales', BLUE],
   completed: ['Completed', PLAIN],
   // teams
   pending: ['Waiting for approval', AMBER],
@@ -23,7 +24,9 @@ const STATUSES = {
 export default function StatusBadge({ status }) {
   const [label, colours] = STATUSES[status]
   return (
-    <span className={`inline-flex items-center gap-2 rounded px-2 py-0.5 text-sm font-medium whitespace-nowrap ${colours}`}>
+    <span
+      className={`inline-flex items-center gap-2 rounded px-2 py-0.5 text-sm font-medium whitespace-nowrap ${colours}`}
+    >
       {status === 'auction_live' && <span className="size-2 animate-live rounded-full bg-accent" />}
       {label}
     </span>

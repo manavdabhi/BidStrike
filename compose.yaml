@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      BIDSTRIKE_ENV: development
+    ports:
+      - "127.0.0.1:8002:8002"
+    volumes:
+      - auction:/data
+volumes:
+  auction:

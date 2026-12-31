@@ -1,51 +1,22 @@
 @echo off
-title BidStrike UI
-
-rem Look in the usual places too, in case Windows' PATH setting is missing them.
-set "PATH=%PATH%;%SystemRoot%\System32;%ProgramFiles%\nodejs"
-
-cd /d "%~dp0frontend"
-if errorlevel 1 goto no_folder
-
-call node -v >nul 2>nul
-if errorlevel 1 goto no_node
-
-call npm -v >nul 2>nul
-if errorlevel 1 goto no_npm
-
-echo Checking packages...
-call npm install
-if errorlevel 1 goto install_failed
-
-echo.
-echo Starting BidStrike. Keep this window open; press Ctrl+C to stop.
-call npm run dev -- --open
-pause
-exit /b
-
-:no_folder
-echo Could not find the "frontend" folder next to this file.
-echo If you opened this from inside the zip, extract the whole zip first.
-pause
-exit /b 1
-
-:no_node
-echo Node.js is not installed.
-echo Install the LTS version from https://nodejs.org and run this file again.
-pause
-exit /b 1
-
-:no_npm
-echo Node.js is installed, but npm, which comes with it, did not run.
-echo Send this message to whoever is helping you:
-echo.
-call npm -v
-echo.
-pause
-exit /b 1
-
-:install_failed
-echo.
-echo Could not install the packages. Read the message above.
+setlocal
+cd /d "%~dp0"
+if not exist .venv\Scripts\python.exe py -3 -m venv .venv
+if errorlevel 1 goto failed
+.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+if errorlevel 1 goto failed
+.venv\Scripts\python.exe backend\manage.py migrate
+if errorlevel 1 goto failed
+pushd frontend
+call npm ci
+if errorlevel 1 goto failed
+call npm run build
+if errorlevel 1 goto failed
+popd
+echo Open http://127.0.0.1:8002 in your browser.
+.venv\Scripts\python.exe backend\manage.py runserver 127.0.0.1:8002
+exit /b %errorlevel%
+:failed
+echo Setup failed. Install Python 3.12 and Node.js 24 and review the error above.
 pause
 exit /b 1

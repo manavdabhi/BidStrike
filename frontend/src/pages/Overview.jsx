@@ -38,7 +38,7 @@ export default function Overview() {
                 </Button>
               </div>
             ) : (
-              <p className="text-muted">Every player has been sold.</p>
+              <p className="text-muted">{tournament.status === 'registration' ? 'Registration is open.' : tournament.status === 'base_sales' ? 'Base-price purchases are open.' : 'Auction complete.'}</p>
             )}
           </Card>
           <Card title="Teams">
