@@ -3,21 +3,10 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set a persistent random secret}
-      DJANGO_ALLOWED_HOSTS: ${DOMAIN:?set your public hostname}
-      TRUST_TLS_PROXY: "1"
+      BIDSTRIKE_ENV: development
+    ports:
+      - "127.0.0.1:8002:8002"
     volumes:
       - auction:/data
-  web:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    environment:
-      DOMAIN: ${DOMAIN}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - certificates:/data
-    depends_on: [app]
 volumes:
   auction:
-  certificates:

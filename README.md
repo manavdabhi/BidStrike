@@ -22,12 +22,38 @@ Create an organiser account and tournament. Owners and players use separate acco
 
 Run tests from the backend directory using `../.venv/bin/python manage.py test auction`. Tests create an isolated database and exercise registration, approval, selling, passing, fixed-price purchases, undo, permissions, budget limits and stale revisions. Set `PRACTICE_TEAMS` and `PRACTICE_PLAYERS` to rehearse another event size. The default is 8 teams and 80 players. Run `npm run lint` and `npm run build` in frontend.
 
-## Production and recovery
+## Local Docker option
 
-The Compose configuration targets one persistent Linux host with Docker, DNS pointing to the host and inbound TCP 80/443. Set DOMAIN and DJANGO_SECRET_KEY in a private .env file (generate the secret with `python -c "import secrets; print(secrets.token_urlsafe(64))"`). Run `docker compose up --build -d`. Caddy obtains and renews TLS certificates and forwards traffic to the private Gunicorn service. Never expose Gunicorn directly with TRUST_TLS_PROXY enabled. Keep the same secret across restarts.
+Run `docker compose up --build -d` from the project root, then open
+http://127.0.0.1:8002. Compose runs the app in local development mode, binds port
+8002 to loopback and stores the database and portraits in the `auction` volume.
+Run `docker compose down` to stop it. Preserve the volume to retain test data.
 
-The auction volume holds accounts, sessions, results, undo history and resized WebP portraits. Each snapshot covers both database and photos. Schedule snapshots before events and regularly during and after them. Create a fresh snapshot with a unique filename via `docker compose exec app python /app/deploy/backup.py /data/auction.sqlite3 /data/practice-backup.sqlite3`, then copy it out with `docker compose cp app:/data/practice-backup.sqlite3 ./practice-backup.sqlite3`. Keep encrypted copies off-host with restricted access. A snapshot on the same volume alone cannot recover a lost host.
+Online hosting is deferred. The deployment files are retained for future work.
 
-For recovery, restore to a fresh volume with the application stopped, copy the verified snapshot to /data/auction.sqlite3, and grant the container's bidstrike user read/write access to the file and directory. Start the same app version and check tournament results before admitting traffic. Keep the original volume until recovery is verified. Back up the deployment secret separately. DNS, hostname, off-host backup destination and retention policy are deployment-specific.
+## Local backups and recovery
+
+Accounts, sessions, results, undo history and resized WebP portraits are stored in
+SQLite. A snapshot includes both the database records and portraits.
+
+For the Python setup, create a snapshot from the project root:
+
+```sh
+mkdir -p backups
+python deploy/backup.py backend/db.sqlite3 backups/practice.sqlite3
+```
+
+Choose a new destination filename for each snapshot. The utility checks integrity
+and foreign keys and refuses to overwrite an existing file.
+
+For Docker, run `docker compose exec app python /app/deploy/backup.py /data/auction.sqlite3 /data/practice-backup.sqlite3`,
+then `docker compose cp app:/data/practice-backup.sqlite3 ./practice-backup.sqlite3`.
+
+To restore the Python setup, stop the API, preserve the current database, copy the
+snapshot to `backend/db.sqlite3`, then restart the API and check tournament results.
+For Docker, stop the app before restoring the snapshot to
+`/data/auction.sqlite3` in the volume. The container's bidstrike user needs read/write
+access to the restored file and directory. Preserve the original database until
+recovery is verified.
 
 See [plan.md](plan.md) for the workflow and remaining decisions.

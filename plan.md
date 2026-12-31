@@ -57,7 +57,7 @@ The browser reloads the auction from SQLite and polls every three seconds.
 - **UI (decided):** React, Vite, React Router, Tailwind CSS, plain JavaScript, in `frontend/`
 - **Database (decided):** SQLite
 - **Backend:** Python and Django with a same-origin JSON API.
-- It runs locally for now and goes online later.
+- **Runtime (decided):** local testing and development. Online hosting is deferred.
 
 ## Design
 
@@ -128,11 +128,11 @@ Steps 1 and 2 can happen side by side.
 2. **Backend implemented.** Django JSON API, schema migrations, session accounts and a common auction snapshot.
 3. **Accounts implemented.** Registration, sign-in, team and player enrolment, and server-enforced tournament permissions.
 4. **Auction connected.** Persistent results, conflict handling, live polling, loading/reconnection states, and automated rule tests.
-5. **Rehearsal and deployment.** Rehearsed with 8 teams and 80 players. Docker, HTTPS termination and verified SQLite backup tooling are provided. Actual event counts, the production host/domain, off-host backup storage and retention still need confirmation.
+5. **Local rehearsal and recovery.** Rehearsed with 8 teams and 80 players. Local Docker startup and verified SQLite backup tooling are provided. Confirm actual event counts for a matching rehearsal. Online hosting is deferred.
 
 ## Open questions
 
-Organiser-set base prices, no below-base sales, and no minimum squad size or reserve are current defaults. Players supply their own stats without verification. Registered owners and players can watch their tournament. Confirm production details and rehearsal counts before go-live.
+Organiser-set base prices, no below-base sales, and no minimum squad size or reserve are current defaults. Players supply their own stats without verification. Registered owners and players can watch their tournament. Confirm actual event counts for the next local rehearsal. Hosting decisions are deferred.
 
 ## Working together
 
@@ -148,3 +148,45 @@ UI work stays in `frontend/` and backend work in its own folder, so the two rare
 If the shape of the data has to change, agree it first and update `dummy.js` and this file together.
 
 The [README](README.md) covers how to run the UI and where the files are.
+
+
+## Tasks 2–5 delivery record
+
+The current target is local testing and development. The implementation is in
+`feature/python-auction`, reviewed through [PR #3](https://github.com/manavdabhi/BidStrike/pull/3).
+
+### Task 2 — Python backend
+
+- [x] Implement the JSON API with Django and SQLite.
+- [x] Replace the tracked empty database with schema migrations and ignore runtime databases.
+- [x] Provide tournament, team, player and auction endpoints.
+- [x] Return one auction snapshot containing the tournament, entries, current player, queue and calculated team budgets.
+
+### Task 3 — Accounts and registration
+
+- [x] Add registration, sign-in and sign-out for organisers, team owners and players.
+- [x] Enforce tournament permissions on the server and show each role its permitted navigation.
+- [x] Register teams for organiser approval.
+- [x] Register players with self-submitted statistics and optional validated portraits.
+
+### Task 4 — Persistent auction integration
+
+- [x] Connect the UI to the API and preserve results across refreshes.
+- [x] Check approval, squad capacity, integer prices, base price and remaining budget in a transaction.
+- [x] Reject stale submissions using entry IDs and auction revisions.
+- [x] Persist undo history, including queue positions and pass counts.
+- [x] Implement two rounds followed by purchases at the base price.
+- [x] Provide live polling, loading, error and reconnection feedback.
+- [x] Test permissions, invalid sales, undo, two-round purchases and stale revisions.
+
+### Task 5 — Local rehearsal and recovery
+
+- [x] Run an API rehearsal with 8 teams and 80 players.
+- [x] Run a browser rehearsal with separate organiser, owner and player accounts.
+- [x] Verify that simultaneous purchases result in one sale and one conflict.
+- [x] Restore a SQLite snapshot and verify the completed tournament and sale total.
+- [x] Provide local startup instructions and a Docker option bound to loopback.
+- [ ] Repeat the rehearsal with actual event counts when supplied.
+- [ ] Verify the Windows launcher on a real Windows PC.
+
+Public hosting, DNS, certificates and production backup scheduling are deferred.
