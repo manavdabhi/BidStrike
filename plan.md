@@ -25,7 +25,7 @@ every squad and budget correct. It does not record individual bids.
 3. Players register and go straight into the pool, with no approval.
 4. Players come up one at a time. Management takes the bids by voice.
 5. **Sold:** enter the team and price. The player joins that squad and the price comes off its budget.
-   **Unsold:** the player goes to the end of the queue.
+   **Unsold:** the first pass moves the player to the end of the queue. The second puts them in the base-price pool. Once both rounds finish, any approved team with budget and squad space may buy from that pool.
 
 Stats shown depend on the player: batting for batsmen, bowling for bowlers, both for all-rounders.
 
@@ -35,28 +35,28 @@ Stats shown depend on the player: batting for batsmen, bowling for bowlers, both
 - Players come up in the order they registered.
 - The organiser can undo a result.
 - A player cannot be sold below the base price.
-- An unsold player keeps coming back until someone buys them, because no later-round rules exist yet.
+- No minimum squad size or budget reserve is enforced.
 
 ## Where things stand
 
 | Part | State |
 |---|---|
-| Auction page | Working on dummy data: sell, unsold, undo, budget checks, end of auction |
-| Overview page | Working on dummy data |
-| Players, Teams, Approvals, Tournament pages | Placeholders |
-| Login and registration pages | Not started, not designed |
-| Database | `auction.db` has all seven tables, with no rows |
-| Backend API | Not in the repo yet |
-| Automated tests | None. The auction was checked by hand-driven browser runs |
+| Auction page | Connected to the Django API: sales, two rounds, base-price purchases, undo and completion |
+| Overview page | Connected to the Django API |
+| Players, Teams, Approvals, Tournament pages | Tournament setup, team approvals, rosters and a basic player list are connected |
+| Login and registration pages | Implemented for all three roles |
+| Database | Django migrations create SQLite tables; runtime databases are ignored |
+| Backend API | Django JSON API in backend/ |
+| Automated tests | Django API tests include a configurable full rehearsal |
 | `start-ui.bat` | Not confirmed on a real Windows PC |
 
-Refreshing the page restarts the auction, because the UI keeps it in memory.
+The browser reloads the auction from SQLite and polls every three seconds.
 
 ## Technology
 
 - **UI (decided):** React, Vite, React Router, Tailwind CSS, plain JavaScript, in `frontend/`
 - **Database (decided):** SQLite
-- **Backend:** Python (decided). Django with a JSON API is recommended, not confirmed.
+- **Backend:** Python and Django with a same-origin JSON API.
 - It runs locally for now and goes online later.
 
 ## Design
@@ -76,33 +76,9 @@ The approved design is the dark blue auction screen. New pages should look like 
 
 ## Database
 
-`auction.db` follows the tables we proposed, and the allowed `status`, `role` and `player_type`
-values are the ones the UI already uses.
+The Django migrations in `backend/auction/migrations/` are the schema. Django handles password hashing, sessions and CSRF. Each user has one role. Each tournament belongs to its organiser. A player has a reusable profile with validated batting/bowling statistics and an optional resized WebP portrait. A team belongs to an owner and tournament. Auction entries belong to one tournament and player. A conditional unique constraint allows at most one current entry per tournament.
 
-| Table | Holds |
-|---|---|
-| `users` | Name, email, phone, password, role |
-| `tournaments` | Name, date, limits, team budget, `default_base_price`, status |
-| `teams` | Tournament, owner, name, short name, logo, approval status |
-| `players` | User, photo, date of birth, city, type, styles, matches, catches, stumpings |
-| `batting_stats`, `bowling_stats` | One row per player |
-| `auction_entries` | A player in a tournament: base price, queue position, status, buyer, sold price and time |
-
-Budgets, squad sizes, averages, strike rate and economy are calculated, never stored.
-
-### To fix or watch
-
-1. **Stop keeping `auction.db` in Git before any real person registers.** The repo is public, so
-   their phone numbers, emails and passwords would be too, and old versions stay in the history.
-   Git also cannot merge two people's copies. Commit the table definitions (migrations or a
-   `.sql` file) and add `*.db` to `.gitignore`. The file has no rows today, so nothing has leaked.
-2. **Store password hashes only.** Django does this by default.
-3. **If we use Django**, decide early whether its models create these tables or are fitted to the
-   existing ones. Its own user model does not match `users` as it stands.
-4. **Allow only one current player per tournament.** Nothing in the tables prevents two. A unique
-   index on `tournament_id` where `status = 'current'` would.
-5. **Undoing "unsold" needs the old queue position,** which is not stored anywhere.
-6. **One user has one role,** so an organiser cannot also own a team with the same email.
+Result history stores the old position, status, pass count and successor for undo. Money is integer rupees. Team spending, remaining budget, squad size and derived cricket stats are computed from source data. Transactions serialize SQLite writes. Runtime databases and photos stay out of Git.
 
 ## Connecting the UI to the backend
 
@@ -115,7 +91,7 @@ the API should send. Points that are easy to miss:
 - Each team includes `player_count`, `spent` and `remaining_budget`.
 - Money is a whole number of rupees.
 
-Proposed endpoints, for the backend team to change or accept:
+Implemented endpoints (session cookie plus CSRF token on writes):
 
 | Request | Does |
 |---|---|
@@ -129,15 +105,16 @@ Proposed endpoints, for the backend team to change or accept:
 | `POST /api/tournaments/:id/auction/unsold` | `{ entry_id }` |
 | `POST /api/tournaments/:id/auction/undo` | Reverse the last result |
 
-The three auction actions should send back the same reply as `GET .../auction`, so the UI has one
+Auction writes require the observed revision. POST to the auction subroutes `buy` with entry_id and team_id for a base-price purchase, or `close` to finish the pool. POST to the players collection to register a player. GET /api/tournaments lists available tournaments.
+
+The auction actions send back the same reply as `GET .../auction`, so the UI has one
 thing to read. Sending `entry_id` stops a double click from selling the next player by mistake.
 
 The backend must repeat every check in `frontend/src/lib/auction.js`: the team is approved, the
 squad has room, the price is at least the base price and within the budget. Recording the result
 and calling up the next player must happen in one transaction.
 
-On the UI side, only `state/AuctionProvider.jsx` should need to change for the auction itself.
-Overview reads from it too.
+The auction and overview share the server snapshot through AuctionProvider.
 
 ## Next steps
 
@@ -148,34 +125,14 @@ Steps 1 and 2 can happen side by side.
    - [ ] Approvals: approve or reject waiting teams
    - [ ] Players: the pool, with search, a filter by type, and each player's stats
    - [ ] Teams: each squad, what each player cost, money left
-2. **Start the backend (backend team)**
-   - [ ] Confirm the framework
-   - [ ] Move `auction.db` out of Git and commit the table definitions
-   - [ ] Agree the endpoints above
-   - [ ] Build `GET .../auction` first, with made-up rows, so the UI can connect early
-3. **Accounts (both)**
-   - [ ] Design and build login, team registration and player registration
-   - [ ] Show each role only its own pages, and enforce the same on the server
-4. **Connect the auction (both)**
-   - [ ] Replace the dummy data with the API
-   - [ ] Show loading, connection lost, and "someone else already recorded this"
-   - [ ] Test the auction rules automatically, on the backend
-5. **Rehearse, then go online**
-   - [ ] Run a full practice auction with the real number of teams and players
-   - [ ] Settle hosting, HTTPS, backups and where photos are stored
+2. **Backend implemented.** Django JSON API, schema migrations, session accounts and a common auction snapshot.
+3. **Accounts implemented.** Registration, sign-in, team and player enrolment, and server-enforced tournament permissions.
+4. **Auction connected.** Persistent results, conflict handling, live polling, loading/reconnection states, and automated rule tests.
+5. **Rehearsal and deployment.** Rehearsed with 8 teams and 80 players. Docker, HTTPS termination and verified SQLite backup tooling are provided. Actual event counts, the production host/domain, off-host backup storage and retention still need confirmation.
 
 ## Open questions
 
-| Question | Who can answer | Needed for |
-|---|---|---|
-| What happens to unsold players in later rounds? Lower price, a limit on tries? | Client | Step 4 |
-| Who sets the base price? `default_base_price` suggests the organiser, once per tournament. | Client | Step 1 |
-| Can a player go for less than the base price? | Client | Step 4 |
-| Does a team have to keep enough money to fill its squad? | Client | Step 4 |
-| Is there a minimum squad size? | Client | Step 4 |
-| Do players type in their own stats? Does anyone check them? | Client | Step 3 |
-| Can team owners and players watch the auction live on their own screens? | Client | Step 4 |
-| Is it Django? | Backend team | Step 2 |
+Organiser-set base prices, no below-base sales, and no minimum squad size or reserve are current defaults. Players supply their own stats without verification. Registered owners and players can watch their tournament. Confirm production details and rehearsal counts before go-live.
 
 ## Working together
 
