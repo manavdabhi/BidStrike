@@ -1,4 +1,4 @@
-# BidStrike
+# BidWizz
 
 Run a voice-bid cricket auction with a Django JSON API, SQLite and a React interface. Organisers set up tournaments and record sales. Owners register teams. Players register, enter their statistics and optionally upload a portrait.
 
